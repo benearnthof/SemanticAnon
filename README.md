@@ -99,10 +99,6 @@ python -m semanticsearch.repl --threads 16
 ```
 
 ## Search API
-```bash
-uv run uvicorn semanticsearch.api.main:app --host 127.0.0.1 --port 8000 --workers 1
-```
-
 
 ```bash
 uv run uvicorn semanticsearch.api.main:app \
@@ -110,3 +106,9 @@ uv run uvicorn semanticsearch.api.main:app \
   --port 8000 \
   --workers 1
 ```
+
+# TODO
+* Clean up codebase.
+* Deduplicate speaker label & diarization data
+* Make labeling apps compatible with deduplicated label- & diarization data
+* Experiment with re-ranking strategies

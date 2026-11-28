@@ -2,11 +2,7 @@
 from pathlib import Path
 import onnxruntime as ort
 
-MODEL_DIR = (
-    Path(__file__).parent
-    / "models"
-    / "qwen3-embedding-0.6b-onnx"
-)
+MODEL_DIR = Path("/workspace/SemanticAnon/semanticsearch/models/qwen3-embedding-0.6b-onnx")
 
 onnx_files = list(MODEL_DIR.rglob("*.onnx"))
 

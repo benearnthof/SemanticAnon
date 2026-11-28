@@ -8,14 +8,8 @@ from typing import Any
 
 import streamlit as st
 
-
-# ---------------------------------------------------------------------------
-# Configuration — retain the existing project layout and output format.
-# ---------------------------------------------------------------------------
-# TODO: unify root paths such that every file is consistent. 
-# Data should be located in /workspace/data 
-# expected /workspace/SemanticAnon/labeling/data/audio
-# expected /workspace/SemanticAnon/labeling/data/diarized
+# Config
+# TODO: deduplicate speaker label- & diarization data
 ROOT = Path("/workspace/")
 AUDIO_DIR = ROOT / "data" / "audio"
 DIARIZED_DIR = ROOT / "data" / "diarized"
@@ -27,9 +21,7 @@ SNIPPET_PADDING_SECONDS = 0.45
 MAX_SNIPPET_SECONDS = 12.0
 
 
-# ---------------------------------------------------------------------------
-# Small, on-demand file helpers
-# ---------------------------------------------------------------------------
+# data loading
 def load_json(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as handle:
         return json.load(handle)
@@ -260,9 +252,7 @@ def save_episode(episode: dict[str, Any], labels: dict[str, str]) -> None:
     write_json_atomic(episode["output_path"], enriched)
 
 
-# ---------------------------------------------------------------------------
-# Streamlit application
-# ---------------------------------------------------------------------------
+# UI
 st.set_page_config(
     page_title="TrueAnon Speaker Annotator",
     page_icon="🎙️",

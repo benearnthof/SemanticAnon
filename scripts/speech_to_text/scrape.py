@@ -6,23 +6,16 @@ import re
 from http.cookiejar import MozillaCookieJar
 from yt_dlp import YoutubeDL
 
-# -------------------------
-# Configuration
-# -------------------------
-
+# config
 COLLECTION_ID = "875184"
-EXPECTED = 655
 
-OUTPUT =  Path("data") / "audio"
-COOKIE_FILE = Path("cookies.txt")
-ARCHIVE_FILE = "downloaded.txt"
+OUTPUT =  Path("/workspace/data") / "audio"
+COOKIE_FILE = Path("/workspace/cookies.txt")
+ARCHIVE_FILE = OUTPUT / "downloaded.txt"
 
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
-# -------------------------
 # Authentication
-# -------------------------
-
 if not COOKIE_FILE.exists():
     raise FileNotFoundError(f"Missing cookies: {COOKIE_FILE}")
 
@@ -37,10 +30,7 @@ session.headers.update({
     "Content-Type": "application/vnd.api+json",
 })
 
-# -------------------------
-# Collection metadata
-# -------------------------
-
+# metadata for collection
 print("Retrieving collection metadata...")
 
 url = f"https://www.patreon.com/api/collection/{COLLECTION_ID}"
@@ -61,10 +51,7 @@ campaign_id = match.group(1)
 
 print(f"Campaign ID: {campaign_id}")
 
-# -------------------------
-# Retrieve episodes
-# -------------------------
-
+# retrieve episodes
 url = (
     "https://www.patreon.com/api/posts"
     "?include=campaign"
@@ -95,15 +82,8 @@ while url:
     print(f"Retrieved {len(episodes)} episodes...")
 
 print(f"\nFound {len(episodes)} episodes.")
-print(f"Expected: {EXPECTED}")
 
-if len(episodes) != EXPECTED:
-    print("WARNING: Episode count differs from expectation.")
-
-# -------------------------
-# Download configuration
-# -------------------------
-
+# Download config
 options = {
     "cookiefile": str(COOKIE_FILE),
 
@@ -134,10 +114,7 @@ options = {
     "no_warnings": False,
 }
 
-# -------------------------
-# Download episodes
-# -------------------------
-
+# sequential download
 print("\nStarting downloads...\n")
 
 with YoutubeDL(options) as ydl:

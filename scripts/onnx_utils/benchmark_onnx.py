@@ -3,6 +3,7 @@ import gc
 import time
 import statistics
 
+from pathlib import Path
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
@@ -11,7 +12,7 @@ from semanticsearch.onnx_embedder import ONNXEmbedder, QUERY_INSTRUCTION
 
 
 MODEL_NAME = "Qwen/Qwen3-Embedding-0.6B"
-MODEL_DIR = "semanticsearch/models/qwen3-embedding-0.6b-onnx"
+MODEL_DIR = Path("/workspace/SemanticAnon/semanticsearch/models/qwen3-embedding-0.6b-onnx")
 
 NUM_ITERATIONS = 100
 WARMUP_ITERATIONS = 10

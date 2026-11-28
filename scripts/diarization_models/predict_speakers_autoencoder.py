@@ -5,13 +5,6 @@ Generate speaker predictions with the residual autoencoder classifier.
 Manual annotations in data/diarized_annotated always take precedence over
 model predictions. Unknown/manual labels are preserved exactly as before.
 
-Expected project layout:
-    project/
-      data/diarized/*.json
-      data/diarized_annotated/*.json
-      models/speaker_classifier_residual_autoencoder.pt
-      predictions/
-
 Dependencies:
     pip install torch numpy
 """
@@ -26,22 +19,18 @@ import torch
 from torch import nn
 
 
-# ---------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------
+# Config
+ROOT = Path("/workspace")
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-DIARIZED_DIR = PROJECT_ROOT / "data" / "diarized"
-ANNOTATED_DIR = PROJECT_ROOT / "data" / "diarized_annotated"
+DIARIZED_DIR = ROOT / "data" / "diarized"
+ANNOTATED_DIR = ROOT / "data" / "diarized_annotated"
 MODEL_PATH = (
-    PROJECT_ROOT
+    ROOT
     / "models"
     / "speaker_classifier_residual_autoencoder.pt"
 )
 
-OUTPUT_DIR = PROJECT_ROOT / "predictions"
-OUTPUT_PATH = OUTPUT_DIR / "speaker_predictions.csv"
+OUTPUT_PATH = ROOT / "data" / "speaker_predictions.csv"
 
 # Class-specific minimum probabilities for automatic assignment.
 # OTHER is deliberately excluded: unknown guests must be identified
@@ -69,11 +58,7 @@ CLASSES = [
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 PREDICTION_BATCH_SIZE = 512
 
-
-# ---------------------------------------------------------
 # Model architecture
-# Must match train_residual_autoencoder.py exactly.
-# ---------------------------------------------------------
 
 class ResidualBlock(nn.Module):
     """Two-layer residual MLP block with pre-activation normalization."""
@@ -156,9 +141,7 @@ class ResidualAutoencoderClassifier(nn.Module):
         return logits, reconstruction, z
 
 
-# ---------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------
+# Utils
 
 def load_embedding(embedding):
     if embedding is None:
@@ -330,10 +313,7 @@ def predict_probability_batch(model, embeddings):
     return probabilities.cpu().numpy()
 
 
-# ---------------------------------------------------------
 # Main
-# ---------------------------------------------------------
-
 def main():
     print(f"Using device: {DEVICE}")
     print("Loading residual autoencoder classifier...")
@@ -350,17 +330,11 @@ def main():
         print(f"  {label:18s}: {threshold:.1%}")
     print("  OTHER             : manual review only")
 
-    # -----------------------------------------------------
     # Load existing human annotations
-    # -----------------------------------------------------
-
     manual_annotations = load_manual_annotations()
     print(f"\nLoaded {len(manual_annotations)} existing manual labels.")
 
-    # -----------------------------------------------------
     # Gather embeddings from all episodes
-    # -----------------------------------------------------
-
     if not DIARIZED_DIR.exists():
         raise FileNotFoundError(f"Diarization directory not found: {DIARIZED_DIR}")
 
@@ -412,10 +386,7 @@ def main():
         if episode_index % 50 == 0 or episode_index == len(episode_files):
             print(f"Collected {episode_index}/{len(episode_files)} episodes...")
 
-    # -----------------------------------------------------
     # Batch inference
-    # -----------------------------------------------------
-
     print(f"\nRunning autoencoder predictions for {len(pending)} speakers...")
 
     for batch_start in range(0, len(pending), PREDICTION_BATCH_SIZE):
@@ -497,12 +468,7 @@ def main():
         if completed == len(pending) or completed % 500 < len(batch_records):
             print(f"Predicted {completed}/{len(pending)} speakers...")
 
-    # -----------------------------------------------------
     # Save predictions
-    # -----------------------------------------------------
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
     probability_columns = [
         "prob_" + label.replace(" ", "_")
         for label in CLASSES
@@ -526,10 +492,7 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
 
-    # -----------------------------------------------------
     # Summary
-    # -----------------------------------------------------
-
     print("\n" + "=" * 60)
     print("PREDICTION SUMMARY")
     print("=" * 60)

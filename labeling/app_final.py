@@ -10,15 +10,12 @@ from typing import Any
 
 import streamlit as st
 
-
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
+# Config
 ROOT = Path(__file__).resolve().parent
 AUDIO_DIR = ROOT / "data" / "audio"
 DIARIZED_DIR = ROOT / "data" / "diarized"
 OUTPUT_DIR = ROOT / "data" / "diarized_annotated"
-PREDICTIONS_PATH = ROOT / "predictions" / "speaker_predictions.csv"
+PREDICTIONS_PATH = ROOT / "data" / "speaker_predictions.csv"
 
 # Number of examples shown for each local speaker.
 SAMPLES_PER_SPEAKER = 6
@@ -32,10 +29,7 @@ GLOBAL_LABEL_EXAMPLES = (
     "Liz, Brace, Young Chomsky, Soundbite, guest name, clip/archival audio, unknown"
 )
 
-
-# ---------------------------------------------------------------------------
-# Data discovery and loading
-# ---------------------------------------------------------------------------
+# data loading
 def load_json(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
@@ -164,11 +158,7 @@ def discover_episodes() -> list[dict[str, Any]]:
     return episodes
 
 
-# ---------------------------------------------------------------------------
 # Classifier predictions and active-learning priority
-# ---------------------------------------------------------------------------
-# Keep these thresholds in sync with scripts/predict_speakers.py.
-# OTHER is intentionally absent: it always requires manual identification.
 AUTO_ASSIGN_THRESHOLDS = {
     "BRACE": 0.875,
     "LIZ": 0.875,
@@ -304,9 +294,7 @@ def build_episode_priority(
     return scores
 
 
-# ---------------------------------------------------------------------------
 # Speaker and turn handling
-# ---------------------------------------------------------------------------
 def collect_speakers(data: dict[str, Any]) -> list[str]:
     found = set()
 
@@ -462,9 +450,7 @@ def extract_audio_snippet(
     return result.stdout
 
 
-# ---------------------------------------------------------------------------
 # Background episode prefetch
-# ---------------------------------------------------------------------------
 @st.cache_resource(show_spinner=False)
 def get_prefetch_executor() -> ThreadPoolExecutor:
     """One small background pool shared across Streamlit reruns."""
@@ -529,9 +515,11 @@ def schedule_episode_prefetch(episode: dict[str, Any]) -> None:
                 break
 
 
-# ---------------------------------------------------------------------------
 # Annotation persistence
-# ---------------------------------------------------------------------------
+# TODO: This should not save a copy
+# Instead we should leave the diarization data untouched and only save 
+# metadata & speaker label pairs to disk
+# doing it like this is a slight performance detriment and was a bad idea
 def load_annotated_copy(episode: dict[str, Any]) -> dict[str, Any]:
     """
     Always start from the original diarization JSON. If an enriched copy exists,
@@ -635,9 +623,7 @@ def completion_map(episodes: list[dict[str, Any]]) -> dict[str, bool]:
     return result
 
 
-# ---------------------------------------------------------------------------
-# Streamlit UI
-# ---------------------------------------------------------------------------
+# UI
 st.set_page_config(
     page_title="TrueAnon Speaker Annotator",
     page_icon="🎙️",

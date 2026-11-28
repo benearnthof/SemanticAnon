@@ -9,9 +9,7 @@ from semanticsearch.onnx_embedder import ONNXEmbedder
 
 MODEL_NAME = "Qwen/Qwen3-Embedding-0.6B"
 
-MODEL_DIR = (
-    "semanticsearch/models/qwen3-embedding-0.6b-onnx"
-)
+MODEL_DIR = Path("/workspace/SemanticAnon/semanticsearch/models/qwen3-embedding-0.6b-onnx")
 
 TEST_QUERIES = [
     "What is Žižek's concept of surplus enjoyment?",

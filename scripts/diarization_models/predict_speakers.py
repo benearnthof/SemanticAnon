@@ -7,18 +7,14 @@ import joblib
 import numpy as np
 
 
-# ---------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Config
+PROJECT_ROOT = Path("/workspace")
 
 DIARIZED_DIR = PROJECT_ROOT / "data" / "diarized"
 ANNOTATED_DIR = PROJECT_ROOT / "data" / "diarized_annotated"
 MODEL_PATH = PROJECT_ROOT / "models" / "speaker_classifier.joblib"
 
-OUTPUT_DIR = PROJECT_ROOT / "predictions"
-OUTPUT_PATH = OUTPUT_DIR / "speaker_predictions.csv"
+OUTPUT_PATH = ROOT / "data" / "speaker_predictions.csv"
 
 # Class-specific minimum probabilities for automatic assignment.
 # OTHER is deliberately excluded: unknown guests must be identified
@@ -43,11 +39,7 @@ CLASSES = [
     "OTHER",
 ]
 
-
-# ---------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------
-
+# Utils
 def load_embedding(embedding):
     if embedding is None:
         return None
@@ -141,10 +133,7 @@ def load_manual_annotations():
     return annotations
 
 
-# ---------------------------------------------------------
 # Load model
-# ---------------------------------------------------------
-
 print("Loading classifier...")
 
 bundle = joblib.load(MODEL_PATH)
@@ -170,21 +159,12 @@ for label, threshold in AUTO_ASSIGN_THRESHOLDS.items():
 print("  OTHER             : manual review only")
 
 
-# ---------------------------------------------------------
 # Load existing human annotations
-# ---------------------------------------------------------
-
 manual_annotations = load_manual_annotations()
 
 print(f"\nLoaded {len(manual_annotations)} existing manual labels.")
 
-
-# ---------------------------------------------------------
 # Predict all episodes
-# ---------------------------------------------------------
-
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
 rows = []
 stats = Counter()
 
@@ -302,10 +282,7 @@ for episode_index, path in enumerate(episode_files, start=1):
         print(f"Processed {episode_index}/{len(episode_files)} episodes...")
 
 
-# ---------------------------------------------------------
 # Save predictions
-# ---------------------------------------------------------
-
 probability_columns = [
     "prob_" + label.replace(" ", "_")
     for label in CLASSES
@@ -330,10 +307,8 @@ with open(OUTPUT_PATH, "w", newline="", encoding="utf-8-sig") as f:
     writer.writerows(rows)
 
 
-# ---------------------------------------------------------
-# Summary
-# ---------------------------------------------------------
 
+# Summary
 print("\n" + "=" * 60)
 print("PREDICTION SUMMARY")
 print("=" * 60)

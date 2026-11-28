@@ -10,20 +10,8 @@ import torch
 import whisperx
 from whisperx.diarize import DiarizationPipeline
 
-
-# --------------------------------------------------
-# CONFIGURATION
-# --------------------------------------------------
-
-# Your shell listing shows /data, while your example
-# paths mention /workspace/data. Detect either layout.
-CANDIDATES = [Path("/workspace/data"), Path("/data")]
-
-DATA_ROOT = next(
-    (p for p in CANDIDATES
-     if (p / "audio").is_dir() and (p / "transcripts").is_dir()),
-    None
-)
+# config
+DATA_ROOT = Path("/workspace/data")
 
 if DATA_ROOT is None:
     raise FileNotFoundError("Could not find audio/ and transcripts/ directories")
@@ -37,20 +25,17 @@ TRANSCRIPT_SUFFIX = "_large-v3-turbo-b64.txt"
 LANGUAGE = "en"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-# may need to rerun a couple of episodes in case this is incorrect
-# for solo episodes etc.
+# max of 8 seems to work reasonably well
 MIN_SPEAKERS = 1
 MAX_SPEAKERS = 8
-# changed to max_speakers 8 after Episode 144
 
+# hf token for diarization community model
 HF_TOKEN = os.environ["HF_TOKEN"]
 
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
-# --------------------------------------------------
-# TRANSCRIPT PARSER
-# --------------------------------------------------
 
+# transcript parser
 TIMESTAMP_RE = re.compile(
     r"^\[\s*(\d+(?:\.\d+)?)\s*-\s*"
     r"(\d+(?:\.\d+)?)\]\s*(.*)$"
@@ -77,9 +62,7 @@ def load_transcript(path, duration):
     with open(path, "r", encoding="utf-8") as f:
 
         for line in f:
-
             line = line.strip()
-
             if not line:
                 continue
 
@@ -87,9 +70,7 @@ def load_transcript(path, duration):
 
             if match:
                 flush()
-
                 start, end, text = match.groups()
-
                 current = {
                     "start": float(start),
                     "end": float(end),
@@ -108,10 +89,7 @@ def load_transcript(path, duration):
     return segments
 
 
-# --------------------------------------------------
-# PROCESS ONE EPISODE
-# --------------------------------------------------
-
+# process one episode
 def process_episode(
     audio_path,
     transcript_path,
@@ -199,10 +177,7 @@ def process_episode(
     return output_path
 
 
-# --------------------------------------------------
-# MAIN
-# --------------------------------------------------
-
+# main
 def main():
 
     parser = argparse.ArgumentParser()

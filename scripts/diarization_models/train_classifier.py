@@ -15,12 +15,8 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
-
-# ---------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Config
+PROJECT_ROOT = Path("/workspace")
 
 ANNOTATED_DIR = PROJECT_ROOT / "data" / "diarized_annotated"
 MODEL_DIR = PROJECT_ROOT / "models"
@@ -36,11 +32,7 @@ CONFIDENCE_THRESHOLDS = [0.90, 0.95, 0.98, 0.99]
 
 CLASSES = ["BRACE", "LIZ", "YOUNG CHOMSKY", "SOUNDBITE", "OTHER"]
 
-
-# ---------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------
-
+# utils
 def normalize_label(label):
     """Map manual labels to the five classifier classes."""
     if label is None:
@@ -142,10 +134,7 @@ def choose_group_split(X, y, groups):
     return best_split[0], best_split[1], False
 
 
-# ---------------------------------------------------------
 # Load annotated data
-# ---------------------------------------------------------
-
 print("Loading annotated episodes...")
 
 X = []
@@ -217,9 +206,7 @@ for label in CLASSES:
     print(f"  {label:16s}: {class_episode_counts[label]}")
 
 
-# ---------------------------------------------------------
-# Episode-level train/test split
-# ---------------------------------------------------------
+# Episode-level train/test split (avoid data leakage)
 
 train_idx, test_idx, all_classes_in_test = choose_group_split(X, y, groups)
 
@@ -247,10 +234,7 @@ if not all_classes_in_test:
     )
 
 
-# ---------------------------------------------------------
 # Train evaluation model
-# ---------------------------------------------------------
-
 print("\nTraining logistic regression...")
 
 evaluation_model = make_model()
@@ -277,10 +261,7 @@ print("Labels:", CLASSES)
 print(confusion_matrix(y_test, y_pred, labels=CLASSES))
 
 
-# ---------------------------------------------------------
 # Held-out predictions and probabilities
-# ---------------------------------------------------------
-
 print("\nHeld-out speaker confidence:")
 
 test_predictions = []
@@ -312,10 +293,7 @@ for i, original_idx in enumerate(test_idx):
     )
 
 
-# ---------------------------------------------------------
-# Threshold analysis
-# ---------------------------------------------------------
-
+# Thresholding
 threshold_report = {}
 print("\nConfidence threshold analysis:")
 
@@ -377,10 +355,7 @@ for threshold in CONFIDENCE_THRESHOLDS:
     threshold_report[str(threshold)] = result
 
 
-# ---------------------------------------------------------
-# Save evaluation report
-# ---------------------------------------------------------
-
+# Save eval  report
 report = {
     "accuracy": float(accuracy_score(y_test, y_pred)),
     "classes": CLASSES,
@@ -416,10 +391,8 @@ with open(REPORT_PATH, "w", encoding="utf-8") as f:
 print(f"\nEvaluation report saved to: {REPORT_PATH}")
 
 
-# ---------------------------------------------------------
 # Refit final model on all annotated data
-# ---------------------------------------------------------
-
+# since our aim is speeding up labeling and not the best possible classifier
 print("\nRefitting final model on all annotated data...")
 
 final_model = make_model()

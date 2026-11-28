@@ -1,21 +1,11 @@
 #!/usr/bin/env python3
 """
 Train and evaluate a residual autoencoder speaker classifier.
-
-This is a PyTorch replacement for the logistic-regression training script.
-It preserves the original data format, episode-level GroupShuffleSplit,
-five-class label mapping, confidence-threshold analysis, and JSON report.
+The autoencoder is better suited to discern between "OTHER" and "SOUNDBITE" etc.
+Needs more data to train though.
 
 Dependencies:
     pip install torch numpy scikit-learn joblib
-
-Run from anywhere:
-    python scripts/train_residual_autoencoder.py
-
-Expected project layout:
-    project/
-      data/diarized_annotated/*.json
-      models/
 
 Each JSON file should contain:
     speaker_embeddings: {speaker_id: embedding}
@@ -43,11 +33,9 @@ from sklearn.metrics import (
 from sklearn.model_selection import GroupShuffleSplit
 
 
-# ---------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------
+# Config
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path("/workspace")
 ANNOTATED_DIR = PROJECT_ROOT / "data" / "diarized_annotated"
 MODEL_DIR = PROJECT_ROOT / "models"
 
@@ -61,7 +49,7 @@ SPLIT_ATTEMPTS = 200
 CONFIDENCE_THRESHOLDS = [0.90, 0.95, 0.98, 0.99]
 CLASSES = ["BRACE", "LIZ", "YOUNG CHOMSKY", "SOUNDBITE", "OTHER"]
 
-# Architecture / training parameters.
+# Hyperparams
 LATENT_DIM = 128
 HIDDEN_DIM = 256
 DROPOUT = 0.15
@@ -74,10 +62,7 @@ GRAD_CLIP_NORM = 2.0
 NUM_WORKERS = 0
 
 
-# ---------------------------------------------------------
-# Reproducibility and device
-# ---------------------------------------------------------
-
+# utils
 def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -85,14 +70,8 @@ def set_seed(seed):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-
 set_seed(RANDOM_STATE)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
-# ---------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------
 
 def normalize_label(label):
     """Map manual labels to the five classifier classes."""
@@ -178,10 +157,7 @@ def choose_group_split(X, y, groups):
     return best_split[0], best_split[1], False
 
 
-# ---------------------------------------------------------
-# Residual autoencoder architecture
-# ---------------------------------------------------------
-
+# model
 class ResidualBlock(nn.Module):
     """Two-layer residual MLP block with pre-activation normalization."""
 
@@ -381,10 +357,7 @@ def predict_probabilities(model, X):
     return np.concatenate(all_probabilities, axis=0)
 
 
-# ---------------------------------------------------------
 # Load annotated data
-# ---------------------------------------------------------
-
 def main():
     print(f"Using device: {DEVICE}")
     print("Loading annotated episodes...")
@@ -461,10 +434,7 @@ def main():
     for label in CLASSES:
         print(f"  {label:16s}: {class_episode_counts[label]}")
 
-    # -----------------------------------------------------
-    # Episode-level train/test split
-    # -----------------------------------------------------
-
+    # Episode-level train/test split (avoid data leakage)
     train_idx, test_idx, all_classes_in_test = choose_group_split(X, y, groups)
     X_train, X_test = X[train_idx], X[test_idx]
     y_train, y_test = y[train_idx], y[test_idx]
@@ -486,10 +456,7 @@ def main():
             f"{absent}. Their held-out precision/recall cannot be estimated."
         )
 
-    # -----------------------------------------------------
-    # Train evaluation model
-    # -----------------------------------------------------
-
+    # Train eval model
     print("\nTraining residual autoencoder classifier...")
     evaluation_model = train_model(X_train, y_train, X.shape[1])
 
@@ -510,10 +477,7 @@ def main():
     print("Labels:", CLASSES)
     print(confusion_matrix(y_test, y_pred, labels=CLASSES))
 
-    # -----------------------------------------------------
     # Held-out predictions and probabilities
-    # -----------------------------------------------------
-
     print("\nHeld-out speaker confidence:")
     test_predictions = []
 
@@ -542,10 +506,7 @@ def main():
             f"confidence={confidence:.3f}"
         )
 
-    # -----------------------------------------------------
-    # Threshold analysis
-    # -----------------------------------------------------
-
+    # thresholding
     threshold_report = {}
     print("\nConfidence threshold analysis:")
 
@@ -603,10 +564,7 @@ def main():
 
         threshold_report[str(threshold)] = result
 
-    # -----------------------------------------------------
-    # Save evaluation report
-    # -----------------------------------------------------
-
+    # eval report
     report = {
         "model_type": "residual_autoencoder_classifier",
         "architecture": {
@@ -654,10 +612,7 @@ def main():
 
     print(f"\nEvaluation report saved to: {REPORT_PATH}")
 
-    # -----------------------------------------------------
     # Refit final model on all annotated data
-    # -----------------------------------------------------
-
     print("\nRefitting final model on all annotated data...")
     final_model = train_model(X, y, X.shape[1])
 

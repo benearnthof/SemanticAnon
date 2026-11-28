@@ -4,10 +4,7 @@ from pathlib import Path
 
 from faster_whisper import WhisperModel, BatchedInferencePipeline
 
-# --------------------------------------------------
-# Configuration
-# --------------------------------------------------
-
+# Config
 AUDIO_DIR = Path("/workspace/data/audio")
 OUTPUT_DIR = Path("/workspace/data/transcripts")
 
@@ -16,10 +13,7 @@ BATCH_SIZE = 64
 COMPUTE_TYPE = "float16"
 CPU_THREADS = 8
 
-# --------------------------------------------------
-# Find audio files
-# --------------------------------------------------
-
+# load data
 audio_files = sorted(
     p for p in AUDIO_DIR.rglob("*")
     if p.is_file() and p.suffix.lower() == ".mp3"
@@ -41,10 +35,7 @@ print("=" * 75)
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# --------------------------------------------------
-# Load model once
-# --------------------------------------------------
-
+# load model
 print("\nLoading model...")
 
 load_start = time.time()
@@ -61,10 +52,7 @@ pipeline = BatchedInferencePipeline(model=model)
 
 print(f"Model loaded in {time.time() - load_start:.1f} seconds")
 
-# --------------------------------------------------
-# Transcription loop
-# --------------------------------------------------
-
+# transcription loop
 total_start = time.time()
 
 completed = 0
@@ -181,10 +169,7 @@ for index, audio_file in enumerate(audio_files, start=1):
 
         print(f"Average inference speed: {overall_speed:.2f}x realtime")
 
-# --------------------------------------------------
-# Final report
-# --------------------------------------------------
-
+# final summary
 total_elapsed = time.time() - total_start
 
 print("\n" + "=" * 75)

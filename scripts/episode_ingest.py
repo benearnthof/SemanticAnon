@@ -3,17 +3,17 @@
 Incremental Patreon -> Faster Whisper -> WhisperX ingestion pipeline.
 
 Expected project layout:
-
-    project/
-      scripts/
-        episode_ingest.py
-      cookies.txt
-      secrets.env
-      data/
+workspace/
+    SemanticAnon/
+        scripts/
+            episode_ingest.py
+    data/
         audio/
-          downloaded.txt
+            downloaded.txt
         transcripts/
         diarized/
+    cookies.txt
+    secrets.env
 
 The script also recognizes existing /workspace/data and /data layouts.
 Existing audio, transcript filenames, transcript formatting, and diarization
@@ -42,11 +42,7 @@ from typing import Any
 import requests
 from yt_dlp import YoutubeDL
 
-
-# ---------------------------------------------------------------------------
-# Configuration — defaults intentionally match the existing project scripts
-# ---------------------------------------------------------------------------
-
+# config
 COLLECTION_ID = "875184"
 EXPECTED_EPISODES = 655
 
@@ -64,53 +60,16 @@ TIMESTAMP_RE = re.compile(
     r"^\[\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\]\s*(.*)$"
 )
 
-
-# ---------------------------------------------------------------------------
 # Paths and configuration
-# ---------------------------------------------------------------------------
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-# When episode_ingest.py lives in ./scripts, the project root is its parent.
-# If it is run from the project root instead, keep that directory as root.
-PROJECT_ROOT = SCRIPT_DIR.parent if SCRIPT_DIR.name.lower() == "scripts" else SCRIPT_DIR
-
-
-def find_data_root() -> Path:
-    """Find the project's data directory, including existing remote layouts."""
-    cwd = Path.cwd()
-
-    candidates = [
-        PROJECT_ROOT / "data",
-        cwd / "data",
-        Path("/workspace/data"),
-        Path("/data"),
-    ]
-
-    seen = set()
-    for candidate in candidates:
-        candidate = candidate.resolve()
-        if candidate in seen:
-            continue
-        seen.add(candidate)
-
-        if (candidate / "audio").is_dir() and (
-            candidate / "transcripts"
-        ).is_dir():
-            return candidate
-
-    # Default for a fresh project or a project whose data folders have not
-    # been created yet.
-    return (PROJECT_ROOT / "data").resolve()
-
-
-DATA_ROOT = find_data_root()
+PROJECT_ROOT = Path("/workspace/SemanticAnon")
+DATA_ROOT = Path("/workspace/data")
 
 AUDIO_DIR = DATA_ROOT / "audio"
 TRANSCRIPT_DIR = DATA_ROOT / "transcripts"
 DIARIZED_DIR = DATA_ROOT / "diarized"
 
-COOKIE_FILE = PROJECT_ROOT / "cookies.txt"
-SECRETS_FILE = PROJECT_ROOT / "secrets.env"
+COOKIE_FILE = Path("/workspace") / "cookies.txt"
+SECRETS_FILE = Path("/workspace") / "secrets.env"
 ARCHIVE_FILE = AUDIO_DIR / "downloaded.txt"
 
 
@@ -145,10 +104,7 @@ def ensure_directories() -> None:
     DIARIZED_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# ---------------------------------------------------------------------------
-# Stage 1: Patreon download
-# ---------------------------------------------------------------------------
-
+# Patreon Download
 def create_patreon_session() -> requests.Session:
     if not COOKIE_FILE.exists():
         raise FileNotFoundError(
@@ -257,10 +213,7 @@ def download_new_episodes() -> None:
     print(f"Download archive: {ARCHIVE_FILE}")
 
 
-# ---------------------------------------------------------------------------
-# Stage 2: Faster Whisper transcription
-# ---------------------------------------------------------------------------
-
+# Transcription
 def discover_audio_files(match: str | None = None) -> list[Path]:
     files = sorted(
         path for path in AUDIO_DIR.rglob("*")
@@ -398,10 +351,7 @@ def transcribe_episodes(
     print(f"Completed: {completed} | Failed: {failed}")
 
 
-# ---------------------------------------------------------------------------
-# Stage 3: WhisperX forced alignment and pyannote diarization
-# ---------------------------------------------------------------------------
-
+# Forced alignment & diarization
 def load_transcript(path: Path, duration: float) -> list[dict[str, Any]]:
     segments: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
@@ -620,10 +570,7 @@ def diarize_episodes(
     print(f"Successful: {successful} | Failed: {failed}")
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
-
+# cli
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Incrementally download, transcribe, and diarize Patreon episodes."

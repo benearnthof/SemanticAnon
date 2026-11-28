@@ -109,6 +109,7 @@ uv run uvicorn semanticsearch.api.main:app \
 
 # TODO
 * Clean up codebase.
+* Fix timestamps
 * Rebuild lexical index with trigrams
 * Deduplicate speaker label & diarization data
 * Make labeling apps compatible with deduplicated label- & diarization data

@@ -11,6 +11,20 @@ WORKDIR="${WORKDIR:-/workspace/SemanticAnon}"
 PYTHON_VERSION="${PYTHON_VERSION:-3.11}"
 VENV="${WORKDIR}/.venv"
 
+# Keep temporary caches on the ephemeral container disk.
+export XDG_CACHE_HOME="/root/.cache"
+export UV_CACHE_DIR="/root/.cache/uv"
+export PIP_CACHE_DIR="/root/.cache/pip"
+export HF_HOME="/root/.cache/huggingface"
+export TORCH_HOME="/root/.cache/torch"
+
+mkdir -p \
+    "${UV_CACHE_DIR}" \
+    "${PIP_CACHE_DIR}" \
+    "${HF_HOME}" \
+    "${TORCH_HOME}"
+
+
 echo "=============================================="
 echo " SemanticAnon GPU environment setup"
 echo "=============================================="
@@ -104,9 +118,25 @@ export LD_LIBRARY_PATH="${CUDA_LIB_DIRS}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
 cat > "${WORKDIR}/activate.sh" <<EOF
 #!/usr/bin/env bash
+
 source "${VENV}/bin/activate"
+
 export LD_LIBRARY_PATH="${CUDA_LIB_DIRS}\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+
+# Keep temporary caches on ephemeral container storage.
+export XDG_CACHE_HOME="/root/.cache"
+export UV_CACHE_DIR="/root/.cache/uv"
+export PIP_CACHE_DIR="/root/.cache/pip"
+export HF_HOME="/root/.cache/huggingface"
+export TORCH_HOME="/root/.cache/torch"
+export HF_HOME="/root/.cache/huggingface"
+export HUGGINGFACE_HUB_CACHE="/root/.cache/huggingface/hub"
+export TRANSFORMERS_CACHE="/root/.cache/huggingface/hub"
+
+# uv executable.
+export PATH="/root/.local/bin:\$PATH"
 EOF
+
 chmod +x "${WORKDIR}/activate.sh"
 
 echo "CUDA library directories:"
